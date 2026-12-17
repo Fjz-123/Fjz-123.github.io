@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>冯敬钊 · Fjz-123 | 苍蓝山城像素实验室</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='%230B0F19'/><rect x='2' y='2' width='12' height='12' fill='%23101829'/><rect x='4' y='6' width='3' height='3' fill='%2338BDF8'/><rect x='9' y='6' width='3' height='3' fill='%2338BDF8'/><rect x='5' y='7' width='1' height='1' fill='%23E0F4FF'/><rect x='10' y='7' width='1' height='1' fill='%23E0F4FF'/></svg>" />
+  <style>
+    :root {
+      --bg: #080c14;
+      --surface: rgba(13, 19, 32, 0.78);
+      --surface-hover: rgba(18, 28, 48, 0.88);
+      --line: rgba(56, 189, 248, 0.16);
+      --line-hi: rgba(125, 211, 252, 0.45);
+      --ice: #38bdf8;
+      --ice-hi: #93e5ff;
+      --ice-pale: #e0f4ff;
+      --indigo: #818cf8;
+      --amber: #f5b971;
+      --silver: #edf4ff;
+      --muted: #8293b0;
+      --dim: #4c5d7a;
+      --mint: #34d399;
+      --zh-font: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--silver);
+      font-family: var(--zh-font);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Full-bleed live animated pixel skyline canvas */
+    #sky-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: crosshair;
+    }
+
+    /* Optional subtle CRT scanline veil */
+    #crt-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.09) 3px,
+        rgba(0, 0, 0, 0.09) 4px
+      );
+      opacity: 0.65;
+      transition: opacity 0.25s ease;
+    }
+    body.no-crt #crt-overlay { opacity: 0; }
+
+    /* Top Pixel Navigation Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(8, 12, 20, 0.72);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      color: var(--ice-pale);
+    }
+    .led-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--ice);
+      box-shadow: 0 0 10px var(--ice);
+      animation: ledPulse 1.8s steps(2, end) infinite;
+    }
+    @keyframes ledPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .brand-sub { color: var(--muted); font-family: var(--zh-font); font-size: 12.5px; letter-spacing: 0.8px; }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .px-btn {
+      position: relative;
+      background: rgba(15, 23, 40, 0.82);
+      color: var(--muted);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      padding: 6px 13px;
+      font-family: var(--zh-font);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.14s steps(2, end), border-color 0.18s ease, color 0.18s ease, box-shadow 0.2s ease, background 0.18s ease;
+    }
+    .px-btn:hover {
+      color: var(--ice-pale);
+      border-color: var(--ice);
+      background: rgba(24, 42, 72, 0.92);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.22);
+    }
+    .px-btn.active {
+      color: var(--ice-hi);
+      border-color: var(--ice);
+      background: rgba(20, 44, 72, 0.92);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+    .px-btn.accent {
+      color: var(--amber);
+      border-color: rgba(245, 185, 113, 0.45);
+    }
+    .px-btn.accent:hover {
+      color: #fff3dd;
+      border-color: var(--amber);
+      box-shadow: 0 4px 16px rgba(245, 185, 113, 0.25);
+    }
+
+    /* Main Balanced Wide Grid */
+    .shell {
+      position: relative;
+      z-index: 10;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 28px 56px;
+      display: grid;
+      grid-template-columns: 316px 1fr;
+      gap: 20px;
+      align-items: start;
+      pointer-events: none; /* lets clicks on empty sky spawn shooting stars! */
+    }
+    .col-left, .col-main {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Obsidian Pixel-Bevel Interactive Card */
+    .card {
+      pointer-events: auto;
+      position: relative;
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      padding: 20px 22px;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.25s ease, background 0.2s ease;
+      overflow: hidden;
+    }
+    /* Mouse-following subtle ice-blue spotlight */
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        340px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(56, 189, 248, 0.13),
+        transparent 62%
+      );
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+    .card:hover::before { opacity: 1; }
+    .card:hover {
+      border-color: var(--line-hi);
+      background: var(--surface-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(4, 10, 24, 0.55), 0 0 22px rgba(56, 189, 248, 0.08);
+    }
+    /* Delicate pixel corner pins */
+    .pin {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: var(--ice);
+      opacity: 0.55;
+      pointer-events: none;
+      transition: opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover .pin { opacity: 1; box-shadow: 0 0 6px var(--ice); }
+    .pin.tl { top: 6px; left: 6px; }
+    .pin.tr { top: 6px; right: 6px; }
+    .pin.bl { bottom: 6px; left: 6px; background: var(--dim); }
+    .pin.br { bottom: 6px; right: 6px; background: var(--dim); }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+    }
+    .sec-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: var(--ice-hi);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sec-title::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      background: var(--ice);
+      box-shadow: 0 0 8px var(--ice);
+    }
+    .sec-code {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+      letter-spacing: 1px;
+    }
+
+    /* Left Profile Avatar Card */
+    .avatar-wrap {
+      position: relative;
+      width: 136px;
+      height: 136px;
+      margin: 4px auto 16px;
+      cursor: pointer;
+    }
+    .avatar-ring {
+      position: absolute;
+      inset: -5px;
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.22);
+      transition: all 0.25s ease;
+    }
+    .avatar-wrap:hover .avatar-ring {
+      border-color: var(--ice-hi);
+      box-shadow: 0 0 34px rgba(56, 189, 248, 0.55), inset 0 0 18px rgba(56, 189, 248, 0.35);
+      transform: scale(1.03);
+    }
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: contrast(1.04) saturate(1.05);
+      transition: filter 0.25s ease;
+    }
+    .avatar-wrap:hover .avatar-img { filter: contrast(1.1) saturate(1.18) brightness(1.06); }
+    .avatar-badge {
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0a1728;
+      border: 1px solid var(--ice);
+      padding: 2px 10px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ice-hi);
+      white-space: nowrap;
+      letter-spacing: 1px;
+    }
+
+    .profile-name {
+      text-align: center;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--silver);
+    }
+    .profile-handle {
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--ice);
+      margin-top: 3px;
+    }
+    .profile-bio {
+      text-align: center;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .meta-list {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(56, 189, 248, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12.5px;
+    }
+    .meta-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .meta-k { color: var(--dim); font-family: var(--mono); font-size: 11.5px; }
+    .meta-v { color: var(--silver); font-weight: 500; text-align: right; }
+    .meta-v.ice { color: var(--ice-hi); font-family: var(--mono); }
+
+    .link-stack {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .link-stack .px-btn { justify-content: center; width: 100%; }
+
+    /* Interactive Pixel Cat Studio Card */
+    .cat-stage {
+      position: relative;
+      width: 100%;
+      height: 126px;
+      background: #0a101d;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      cursor: pointer;
+      overflow: hidden;
+    }
+    #cat-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+    .cat-bubble {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(12, 22, 38, 0.94);
+      border: 1px solid var(--ice);
+      padding: 4px 10px;
+      font-size: 11.5px;
+      color: var(--ice-pale);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+      max-width: 88%;
+    }
+    .cat-bubble.show { opacity: 1; transform: translateY(0); }
+    .cat-hint {
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--dim);
+      text-align: center;
+    }
+
+    /* Hero Panel (Right Main Top) */
+    .hero-panel { padding: 26px 28px; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      background: rgba(12, 24, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ice-pale);
+      letter-spacing: 1px;
+    }
+    .hero-title {
+      margin-top: 16px;
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      line-height: 1.2;
+      color: var(--silver);
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.22);
+    }
+    .hero-title span {
+      color: var(--ice);
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 700;
+      margin-left: 10px;
+    }
+    .hero-sub {
+      margin-top: 12px;
+      font-size: 14.5px;
+      line-height: 1.75;
+      color: var(--muted);
+      max-width: 720px;
+    }
+    .hero-sub strong { color: var(--ice-hi); font-weight: 600; }
+
+    .chip-row {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tech-chip {
+      padding: 5px 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ice-pale);
+      background: rgba(14, 26, 46, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      cursor: default;
+      transition: all 0.16s steps(2, end);
+    }
+    .tech-chip:hover {
+      border-color: var(--ice);
+      color: #fff;
+      background: rgba(24, 52, 86, 0.95);
+      transform: translateY(-2px);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.32);
+    }
+    .tech-chip.warm:hover {
+      border-color: var(--amber);
+      color: #fff5e0;
+      box-shadow: 0 0 14px rgba(245, 185, 113, 0.3);
+    }
+
+    /* Interactive Skill Matrix */
+    .skill-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .skill-row {
+      display: grid;
+      grid-template-columns: 220px 1fr auto;
+      align-items: center;
+      gap: 16px;
+      padding: 7px 10px;
+      border: 1px solid transparent;
+      transition: background 0.18s ease, border-color 0.18s ease;
+      cursor: default;
+    }
+    .skill-row:hover {
+      background: rgba(20, 36, 62, 0.55);
+      border-color: rgba(56, 189, 248, 0.25);
+    }
+    .skill-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--silver);
+    }
+    .skill-bars {
+      display: flex;
+      gap: 5px;
+    }
+    .seg {
+      width: 14px;
+      height: 12px;
+      background: rgba(30, 44, 70, 0.65);
+      transition: transform 0.18s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .seg.on { background: var(--seg-col, var(--ice)); }
+    .skill-row:hover .seg.on {
+      box-shadow: 0 0 8px var(--ice);
+      transform: scaleY(1.22);
+    }
+    .skill-detail {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+      transition: color 0.18s ease;
+      text-align: right;
+    }
+    .skill-row:hover .skill-detail { color: var(--ice-hi); }
+
+    /* Interactive Project Cartridge Grid */
+    .quest-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .quest-card {
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 174px;
+    }
+    .quest-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--ice);
+    }
+    .quest-top .star { color: var(--amber); font-weight: 700; }
+    .quest-name {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--silver);
+      letter-spacing: 0.6px;
+      transition: color 0.18s ease;
+    }
+    .quest-card:hover .quest-name { color: var(--ice-hi); }
+    .quest-desc {
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+    .quest-foot {
+      margin-top: 16px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(56, 189, 248, 0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--dim);
+    }
+    .quest-cta {
+      color: var(--ice);
+      font-weight: 700;
+      transition: transform 0.16s steps(2, end);
+    }
+    .quest-card:hover .quest-cta { transform: translateX(4px); color: var(--ice-pale); }
+
+    /* Interactive Hint Footer */
+    .foot-note {
+      pointer-events: auto;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      padding: 14px 18px;
+      background: rgba(11, 16, 28, 0.65);
+      border: 1px solid var(--line);
+    }
+    .foot-note span { color: var(--ice-hi); }
+
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; padding: 18px 16px 40px; }
+      .quest-grid { grid-template-columns: 1fr; }
+      .skill-row { grid-template-columns: 1fr; gap: 6px; }
+      .skill-detail { text-align: left; }
+      .topbar-inner { padding: 10px 14px; }
+      .brand-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky-canvas"></canvas>
+  <div id="crt-overlay"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="led-dot"></span>
+        <span>FJZ-123 // LAB</span>
+        <span class="brand-sub" data-i18n="nav_sub">苍蓝山城 · 像素实验室</span>
+      </div>
+      <div class="controls">
+        <button id="btn-zh" class="px-btn active">简体中文</button>
+        <button id="btn-en" class="px-btn">English</button>
+        <button id="btn-meteor" class="px-btn accent" data-i18n="btn_meteor">✦ 召唤流星雨</button>
+        <button id="btn-crt" class="px-btn active">CRT</button>
+        <a class="px-btn" href="https://github.com/Fjz-123" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Left Column: Profile & Interactive Pixel Cat Studio -->
+    <aside class="col-left">
+      <section class="card" id="profile-card">
+        <span class="pin tl"></span><span class="pin tr"></span><span class="pin bl"></span><span class="pin br"></span>
+        <div class="avatar-wrap" id="avatar-wrap" title="Click for Six-Eyes pulse">
+          <div class="avatar-ring"></div>
+          <img class="avatar-img" src="https://avatars.githubusercontent.com/u/140770294?v=4" alt="Jingzhao Feng" />
+          <div class="avatar-badge">LV.26 · ONLINE</div>
+        </div>
+        <h1 class="profile-name" data-i18n="name_side">冯敬钊</h1>
+        <div class="profile-handle">@Fjz-123 · Jingzhao Feng</div>
+        <p class="profile-bio" data-i18n="bio">AI 系统工程 · Agent 技能开发 · 程序化视觉创作者</p>
+
+        <div class="meta-list">
+          <div class="meta-item">
+            <span class="meta-k" data-i18n="k_base">坐标</span>
+            <span class="meta-v" data-i18n="v_base">中国 · 重庆</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-k" data-i18n="k_clock">本地时间</span>
+            <span class="meta-v ice" id="cq-clock">--:--:--</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-k" data-i18n="k_since">加入时间</span>
+            <span class="meta-v">2023-07</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-k" data-i18n="k_stars">开源星标</span>
+            <span class="meta-v ice" id="star-count">★ 4</span>
+          </div>
+        </div>
+
+        <div class="link-stack">
+          <a class="px-btn" href="https://github.com/Fjz-123" target="_blank" rel="noopener" data-i18n="link_gh">GitHub 主页</a>
+          <a class="px-btn" href="https://github.com/Fjz-123?tab=repositories" target="_blank" rel="noopener" data-i18n="link_repos">全部仓库</a>
+        </div>
+      </section>
+
+      <!-- Interactive Pixel Studio Cat -->
+      <section class="card">
+        <span class="pin tl"></span><span class="pin tr"></span><span class="pin bl"></span><span class="pin br"></span>
+        <div class="sec-head">
+          <span class="sec-title" data-i18n="cat_title">深夜桌面 · 互动彩蛋</span>
+          <span class="sec-code">STUDIO.EXE</span>
+        </div>
+        <div class="cat-stage" id="cat-stage">
+          <canvas id="cat-canvas" width="260" height="120"></canvas>
+          <div class="cat-bubble" id="cat-bubble">喵~ 点击夜空试试看！</div>
+        </div>
+        <div class="cat-hint" data-i18n="cat_hint">悬浮或点击小黑猫互动 · 点击背景夜空召唤流星</div>
+      </section>
+    </aside>
+
+    <!-- Right Main Column -->
+    <div class="col-main">
+      <!-- Hero Banner Card -->
+      <section class="card hero-panel">
+        <span class="pin tl"></span><span class="pin tr"></span><span class="pin bl"></span><span class="pin br"></span>
+        <div class="status-pill">
+          <span class="led-dot"></span>
+          <span data-i18n="hero_pill">在线 · 中国重庆 · AI 系统与智能体实验室</span>
+        </div>
+        <h2 class="hero-title">
+          <span style="font-size:inherit;color:inherit;margin:0;font-family:inherit" data-i18n="hero_name">冯敬钊</span>
+          <span data-i18n="hero_name_sub">/ JINGZHAO FENG</span>
+        </h2>
+        <p class="hero-sub" data-i18n="hero_sub">
+          专注<strong>大模型训练实验</strong>、<strong>Agent 技能与自动化工作流</strong>，以及用代码编织<strong>程序化 3D 与复古像素视觉</strong>。用更精致、可复现的工程方式，让 AI 真正成为科研与创作引擎。
+        </p>
+        <div class="chip-row">
+          <span class="tech-chip">Python / PyTorch</span>
+          <span class="tech-chip">Agent Skills &amp; Codex</span>
+          <span class="tech-chip">GPU Training</span>
+          <span class="tech-chip">Three.js &amp; WebGL</span>
+          <span class="tech-chip warm">Chongqing · GMT+8</span>
+        </div>
+      </section>
+
+      <!-- Interactive Skill Matrix -->
+      <section class="card">
+        <span class="pin tl"></span><span class="pin tr"></span><span class="pin bl"></span><span class="pin br"></span>
+        <div class="sec-head">
+          <span class="sec-title" data-i18n="skill_title">能力矩阵</span>
+          <span class="sec-code">HOVER TO INSPECT // SKILL.SYS</span>
+        </div>
+        <div class="skill-list" id="skill-list"></div>
+      </section>
+
+      <!-- Interactive Project Cartridge Cards -->
+      <section class="quest-grid">
+        <a class="card quest-card" href="https://github.com/Fjz-123/paper-ppt-cn" target="_blank" rel="noopener">
+          <span class="pin tl"></span><span class="pin tr"></span><span class="pin bl"></span><span class="pin br"></span>
+          <div>
+            <div class="quest-top">
+              <span data-i18n="q1_tag">项目 01 // PYTHON</span>
+              <span class="star" id="q1-stars">★ 3</span>
+            </div>
+            <div class="quest-name">paper-ppt-cn</div>
+            <p class="quest-desc" data-i18n="q1_desc">
+              基于用户模板与论文数据源，自动生成中文学术 PPT、逐页讲稿与可追溯引用来源的 Codex Skill。
+            </p>
+          </div>
+          <div class="quest-foot">
+            <span>Codex Skill · Academic</span>
+            <span class="quest-cta" data-i18n="open_repo">查看仓库 →</span>
+          </div>
+        </a>
+
+        <a class="card quest-card" href="https://github.com/Fjz-123?tab=repositories" target="_blank" rel="noopener">
+          <span class="pin tl"></span><span class="pin tr"></span><span class="pin bl"></span><span class="pin br"></span>
+          <div>
+            <div class="quest-top">
+              <span data-i18n="q2_tag">项目 02 // R&amp;D 实验室</span>
+              <span style="color:var(--mint)">● ACTIVE</span>
+            </div>
+            <div class="quest-name" data-i18n="q2_name">AI 训练与创意实验室</div>
+            <p class="quest-desc" data-i18n="q2_desc">
+              远程 GPU 模型训练自动化通道、多智能体编排工具链，以及基于 Three.js 的纯代码手绘剪纸与像素艺术实验。
+            </p>
+          </div>
+          <div class="quest-foot">
+            <span>PyTorch · Agents · Three.js</span>
+            <span class="quest-cta" data-i18n="explore_all">浏览全部 →</span>
+          </div>
+        </a>
+      </section>
+
+      <div class="foot-note">
+        <span data-i18n="foot_tip">✦ 提示：移动鼠标触发苍蓝星尘拖尾，点击空白夜空可召唤流星 · </span>
+        <span>GITHUB.COM/FJZ-123</span>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ==================== 1. i18n Instant Language Switcher (简体中文 ⇄ English) ====================
+    const I18N = {
+      zh: {
+        nav_sub: "苍蓝山城 · 像素实验室",
+        btn_meteor: "✦ 召唤流星雨",
+        name_side: "冯敬钊",
+        bio: "AI 系统工程 · Agent 技能 · 程序化视觉创作",
+        k_base: "坐标",
+        v_base: "中国 · 重庆",
+        k_clock: "山城时间",
+        k_since: "加入时间",
+        k_stars: "开源星标",
+        link_gh: "GitHub 主页",
+        link_repos: "全部仓库",
+        cat_title: "深夜桌面 · 互动彩蛋",
+        cat_hint: "悬浮或点击小黑猫互动 · 点击背景夜空召唤流星",
+        hero_pill: "在线 · 中国重庆 · AI 系统与智能体实验室",
+        hero_name: "冯敬钊",
+        hero_name_sub: "/ JINGZHAO FENG",
+        hero_sub: "专注<strong>大模型训练实验</strong>、<strong>Agent 技能与自动化工作流</strong>，以及用代码编织<strong>程序化 3D 与复古像素视觉</strong>。用更精致、可复现的工程方式，让 AI 真正成为科研与创作引擎。",
+        skill_title: "能力矩阵（鼠标悬浮查看详情）",
+        q1_tag: "项目 01 // PYTHON",
+        q1_desc: "基于用户模板与论文数据源，自动生成中文学术 PPT、逐页讲稿与可追溯引用来源的 Codex Skill。",
+        q2_tag: "项目 02 // R&D 实验室",
+        q2_name: "AI 训练与创意实验室",
+        q2_desc: "远程 GPU 模型训练自动化通道、多智能体编排工具链，以及基于 Three.js 的纯代码手绘剪纸与像素艺术实验。",
+        open_repo: "查看仓库 →",
+        explore_all: "浏览全部 →",
+        foot_tip: "✦ 提示：移动鼠标触发苍蓝星尘拖尾，点击空白夜空可召唤流星 · ",
+        skills: [
+          { name: "Python / PyTorch 深度学习", level: 10, detail: "PyTorch · CUDA · Mixed Precision" },
+          { name: "Agent 技能 / Codex 工程", level: 9, detail: "Codex Skills · MCP · Prompt Systems" },
+          { name: "模型训练 / GPU 实验编排", level: 8, detail: "LoRA · Colab/Cloud GPU · Eval Loops" },
+          { name: "程序化视觉 / Three.js 3D", level: 8, detail: "Three.js · Canvas2D · Procedural Art" },
+          { name: "自动化工具链 / CLI", level: 9, detail: "GitHub CLI · Drive Sync · FFmpeg" },
+        ],
+        catLines: [
+          "喵~ 今天的 Loss 收敛了吗？",
+          "点一下背景夜空可以召唤苍蓝流星！",
+          "重庆的夜风很舒服，喝口咖啡继续写代码~",
+          "GPU 显存状态良好，随时可以开跑实验！",
+          "纸雕、像素、大模型，全都要做到极致喵~"
+        ],
+      },
+      en: {
+        nav_sub: "CHONGQING MIDNIGHT PIXEL LAB",
+        btn_meteor: "✦ METEOR SHOWER",
+        name_side: "Jingzhao Feng",
+        bio: "AI Systems · Agent Skills · Creative Coding & Procedural Visuals",
+        k_base: "BASE",
+        v_base: "Chongqing, CN",
+        k_clock: "LOCAL TIME",
+        k_since: "JOINED",
+        k_stars: "STARS",
+        link_gh: "GitHub Profile",
+        link_repos: "Repositories",
+        cat_title: "NIGHT DESK · INTERACTIVE",
+        cat_hint: "Hover or click the cat · Click anywhere in the sky for meteors",
+        hero_pill: "ONLINE · CHONGQING GMT+8 · AI SYSTEMS & AGENT LAB",
+        hero_name: "JINGZHAO FENG",
+        hero_name_sub: "/ @FJZ-123",
+        hero_sub: "Focused on <strong>model training experiments</strong>, <strong>Agent Skills &amp; autonomous workflows</strong>, and crafting <strong>procedural 3D &amp; retro pixel visuals</strong> purely in code.",
+        skill_title: "SKILL MATRIX (HOVER TO INSPECT)",
+        q1_tag: "QUEST 01 // PYTHON",
+        q1_desc: "Codex Skill that compiles structured academic papers & user templates into Chinese research slide decks, page scripts, and traceable citations.",
+        q2_tag: "QUEST 02 // ACTIVE R&D",
+        q2_name: "AI & Agent Lab",
+        q2_desc: "Automated remote GPU training channels, multi-agent orchestration pipelines, and procedural Three.js paper-cut & pixel-art visual experiments.",
+        open_repo: "OPEN REPO →",
+        explore_all: "EXPLORE ALL →",
+        foot_tip: "✦ Tip: Move mouse for stardust trails · Click the sky to summon shooting stars · ",
+        skills: [
+          { name: "Python & PyTorch", level: 10, detail: "PyTorch · CUDA · Mixed Precision" },
+          { name: "Agent Skills / Codex", level: 9, detail: "Codex Skills · MCP · Prompt Systems" },
+          { name: "Model Training / GPU", level: 8, detail: "LoRA · Remote GPU · Eval Pipelines" },
+          { name: "Creative / Three.js", level: 8, detail: "Three.js · Canvas2D · Procedural Art" },
+          { name: "Automation & CLI", level: 9, detail: "GitHub CLI · Cloud Sync · FFmpeg" },
+        ],
+        catLines: [
+          "Purr~ Is your training loss converging?",
+          "Click the night sky to summon a shooting star!",
+          "Late night in Chongqing... coffee stays warm.",
+          "Six-Eyes telemetry online. Ready to ship!",
+          "Pixel art + PyTorch = pure zen."
+        ],
+      }
+    };
+
+    const SEG_COLS = ["#1C4E73","#20628F","#2477AB","#298CC7","#30A2E2","#38BDF8","#50C8FA","#6AD3FC","#84DEFD","#A6E8FF","#C4F0FF","#E0F7FF"];
+    const urlLang = new URLSearchParams(location.search).get("lang");
+    let currentLang = urlLang === "en" ? "en" : (urlLang === "zh" ? "zh" : (localStorage.getItem("fjz_lang") || "zh"));
+
+    function applyLang(lang) {
+      currentLang = lang;
+      localStorage.setItem("fjz_lang", lang);
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      document.getElementById("btn-zh").classList.toggle("active", lang === "zh");
+      document.getElementById("btn-en").classList.toggle("active", lang === "en");
+      document.getElementById("cat-bubble").classList.remove("show");
+
+      const dict = I18N[lang];
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key] !== undefined) el.innerHTML = dict[key];
+      });
+
+      // Rebuild interactive skill matrix
+      const list = document.getElementById("skill-list");
+      list.innerHTML = dict.skills.map((s) => {
+        const segs = Array.from({ length: 12 }, (_, i) => {
+          const on = i < s.level;
+          return `<span class="seg ${on ? "on" : ""}" style="${on ? `--seg-col:${SEG_COLS[i]};transition-delay:${i * 22}ms` : ""}"></span>`;
+        }).join("");
+        return `<div class="skill-row"><span class="skill-name">${s.name}</span><div class="skill-bars">${segs}</div><span class="skill-detail">${s.detail}</span></div>`;
+      }).join("");
+    }
+
+    document.getElementById("btn-zh").addEventListener("click", () => applyLang("zh"));
+    document.getElementById("btn-en").addEventListener("click", () => applyLang("en"));
+    document.getElementById("btn-crt").addEventListener("click", (e) => {
+      document.body.classList.toggle("no-crt");
+      e.currentTarget.classList.toggle("active", !document.body.classList.contains("no-crt"));
+    });
+    applyLang(currentLang);
+
+    // Live Chongqing GMT+8 Clock
+    function updateClock() {
+      const now = new Date();
+      const str = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Shanghai", hour12: false });
+      document.getElementById("cq-clock").textContent = str + " CST";
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Optional live GitHub star refresh (graceful silent fallback)
+    fetch("https://api.github.com/users/Fjz-123/repos?per_page=20")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((repos) => {
+        if (!Array.isArray(repos)) return;
+        const total = repos.reduce((acc, r) => acc + (r.stargazers_count || 0), 0);
+        document.getElementById("star-count").textContent = `★ ${total}`;
+        const ppt = repos.find((r) => r.name === "paper-ppt-cn");
+        if (ppt) document.getElementById("q1-stars").textContent = `★ ${ppt.stargazers_count}`;
+      })
+      .catch(() => {});
+
+    // Card hover spotlight tracking
+    document.querySelectorAll(".card").forEach((card) => {
+      card.addEventListener("mousemove", (e) => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        card.style.setProperty("--my", `${e.clientY - r.top}px`);
+      });
+    });
+
+    // ==================== 2. Full-Viewport 60fps Pixel Sky & Chongqing Skyline Engine ====================
+    const skyCanvas = document.getElementById("sky-canvas");
+    const sctx = skyCanvas.getContext("2d");
+    const PX = 4; // Crisp 4px logical pixel art scale!
+    let GW = 0, GH = 0;
+    let mouseX = 0.5, mouseY = 0.5;
+    let targetMX = 0.5, targetMY = 0.5;
+
+    const stars = [];
+    const buildings = [];
+    const meteors = [];
+    const sparks = [];
+    const motes = [];
+    let trainX = -60;
+
+    function seeded(s) {
+      return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    }
+
+    function resizeSky() {
+      GW = Math.ceil(window.innerWidth / PX);
+      GH = Math.ceil(window.innerHeight / PX);
+      skyCanvas.width = GW;
+      skyCanvas.height = GH;
+
+      const rng = seeded(202612);
+      stars.length = 0;
+      for (let i = 0; i < Math.floor(GW * 0.45); i++) {
+        stars.push({
+          x: Math.floor(rng() * GW),
+          y: Math.floor(rng() * (GH * 0.62)),
+          phase: rng() * Math.PI * 2,
+          speed: 1.2 + rng() * 2.4,
+          col: rng() < 0.55 ? "#E0F4FF" : (rng() < 0.78 ? "#38BDF8" : "#818CF8"),
+          big: rng() > 0.88,
+        });
+      }
+
+      buildings.length = 0;
+      let bx = -10;
+      while (bx < GW + 30) {
+        const bw = 9 + Math.floor(rng() * 14);
+        const bh = 16 + Math.floor(rng() * 34);
+        const wins = [];
+        for (let wy = 4; wy < bh - 4; wy += 4) {
+          for (let wx = 2; wx < bw - 2; wx += 3) {
+            if (rng() < 0.34) {
+              wins.push({
+                wx, wy,
+                col: rng() < 0.65 ? "#38BDF8" : (rng() < 0.55 ? "#F5B971" : "#1E5B7A"),
+                blink: rng() < 0.12 ? rng() * 10 : -1,
+              });
+            }
+          }
+        }
+        buildings.push({ x: bx, w: bw, h: bh, spire: rng() > 0.72, warm: rng() > 0.6, wins });
+        bx += bw + 1 + Math.floor(rng() * 4);
+      }
+
+      motes.length = 0;
+      for (let i = 0; i < 34; i++) {
+        motes.push({
+          x: rng() * GW,
+          y: rng() * GH,
+          vy: 0.08 + rng() * 0.16,
+          vx: (rng() - 0.5) * 0.08,
+          col: rng() < 0.7 ? "#38BDF8" : "#93E5FF",
+          a: 0.25 + rng() * 0.55,
+        });
+      }
+    }
+
+    function spawnMeteor(startX, startY) {
+      const gx = startX !== undefined ? startX : Math.random() * GW * 0.85;
+      const gy = startY !== undefined ? startY : Math.random() * GH * 0.32;
+      meteors.push({
+        x: gx, y: gy,
+        vx: 2.3 + Math.random() * 1.4,
+        vy: 1.3 + Math.random() * 0.8,
+        life: 1.0,
+        len: 7 + Math.floor(Math.random() * 5),
+        col: Math.random() < 0.75 ? "#38BDF8" : "#F5B971",
+      });
+    }
+
+    function spawnSparks(gx, gy, count = 4, col = "#93E5FF") {
+      for (let i = 0; i < count; i++) {
+        sparks.push({
+          x: gx + (Math.random() - 0.5) * 3,
+          y: gy + (Math.random() - 0.5) * 3,
+          vx: (Math.random() - 0.5) * 0.55,
+          vy: -0.25 - Math.random() * 0.45,
+          life: 1.0,
+          col: i % 2 === 0 ? col : "#E0F4FF",
+        });
+      }
+    }
+
+    window.addEventListener("resize", resizeSky);
+    resizeSky();
+
+    let lastSparkTs = 0;
+    window.addEventListener("mousemove", (e) => {
+      targetMX = e.clientX / window.innerWidth;
+      targetMY = e.clientY / window.innerHeight;
+      const now = performance.now();
+      if (now - lastSparkTs > 36) {
+        lastSparkTs = now;
+        spawnSparks(e.clientX / PX, e.clientY / PX, 1, "#38BDF8");
+      }
+    });
+
+    skyCanvas.addEventListener("click", (e) => {
+      const gx = e.clientX / PX;
+      const gy = e.clientY / PX;
+      spawnMeteor(gx, gy);
+      spawnSparks(gx, gy, 10, "#93E5FF");
+    });
+
+    document.getElementById("btn-meteor").addEventListener("click", () => {
+      for (let i = 0; i < 6; i++) {
+        setTimeout(() => spawnMeteor(), i * 160);
+      }
+    });
+
+    document.getElementById("avatar-wrap").addEventListener("click", (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      spawnSparks((r.left + r.width / 2) / PX, (r.top + r.height / 2) / PX, 16, "#38BDF8");
+      spawnMeteor();
+    });
+
+    const BAYER4 = [[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+    let nextAutoMeteor = 2.5;
+
+    function drawSky(ts) {
+      const t = ts * 0.001;
+      mouseX += (targetMX - mouseX) * 0.06;
+      mouseY += (targetMY - mouseY) * 0.06;
+      const pxOff = (mouseX - 0.5) * 14;
+
+      // 1. Deep Obsidian-to-Midnight Sky bands
+      const bandH = Math.ceil(GH / 4);
+      sctx.fillStyle = "#080C14"; sctx.fillRect(0, 0, GW, bandH);
+      sctx.fillStyle = "#0B1120"; sctx.fillRect(0, bandH, GW, bandH);
+      sctx.fillStyle = "#0F192E"; sctx.fillRect(0, bandH * 2, GW, bandH);
+      sctx.fillStyle = "#14223D"; sctx.fillRect(0, bandH * 3, GW, GH - bandH * 3);
+
+      // 2. Undulating Pixel Aurora Ribbons
+      for (let x = 0; x < GW; x += 2) {
+        const y = Math.floor(GH * 0.22 + Math.sin(x * 0.03 + t * 0.7) * 5 + Math.cos(x * 0.015 - t * 0.4) * 4);
+        sctx.fillStyle = "rgba(56, 189, 248, 0.08)";
+        sctx.fillRect(x, y, 2, 6);
+        sctx.fillStyle = "rgba(129, 140, 248, 0.07)";
+        sctx.fillRect(x, y - 3, 2, 3);
+      }
+
+      // 3. Crescent Pixel Moon (upper right)
+      const mx = Math.floor(GW * 0.86 - pxOff * 0.25);
+      const my = Math.floor(GH * 0.16);
+      sctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+      sctx.fillRect(mx - 7, my - 7, 15, 15);
+      sctx.fillStyle = "#E0F4FF";
+      for (let dy = -5; dy <= 5; dy++) {
+        for (let dx = -5; dx <= 5; dx++) {
+          if (dx * dx + dy * dy <= 25 && (dx - 3) * (dx - 3) + (dy + 2) * (dy + 2) > 19) {
+            sctx.fillRect(mx + dx, my + dy, 1, 1);
+          }
+        }
+      }
+
+      // 4. Twinkling Pixel Stars
+      for (const st of stars) {
+        const a = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * st.speed + st.phase));
+        sctx.globalAlpha = a;
+        sctx.fillStyle = st.col;
+        const sx = Math.floor(st.x - pxOff * 0.15);
+        sctx.fillRect(sx, st.y, 1, 1);
+        if (st.big && a > 0.75) {
+          sctx.globalAlpha = a * 0.45;
+          sctx.fillRect(sx - 1, st.y, 3, 1);
+          sctx.fillRect(sx, st.y - 1, 1, 3);
+        }
+      }
+      sctx.globalAlpha = 1;
+
+      // 5. Far Parallax Chongqing Mountains
+      const riverY = Math.floor(GH * 0.86);
+      sctx.fillStyle = "#0F182B";
+      for (let x = 0; x < GW; x++) {
+        const mh = Math.floor(riverY - 22 - Math.sin((x + pxOff * 0.4) * 0.028) * 10 - Math.cos((x + pxOff * 0.4) * 0.065) * 5);
+        sctx.fillRect(x, mh, 1, riverY - mh);
+      }
+
+      // 6. Midground Pixel Skyline + Glowing Windows
+      for (const b of buildings) {
+        const bx = Math.floor(b.x - pxOff * 0.85);
+        if (bx + b.w < 0 || bx > GW) continue;
+        const by = riverY - b.h;
+        sctx.fillStyle = "#0C1322";
+        sctx.fillRect(bx, by, b.w, b.h);
+        sctx.fillStyle = "#1A2845";
+        sctx.fillRect(bx, by, b.w, 1);
+        if (b.spire) {
+          sctx.fillStyle = "#293B5F";
+          sctx.fillRect(bx + (b.w >> 1), by - 6, 1, 6);
+          sctx.fillStyle = Math.sin(t * 3 + b.x) > 0 ? "#38BDF8" : "#1E5B7A";
+          sctx.fillRect(bx + (b.w >> 1), by - 7, 1, 1);
+        }
+        for (const w of b.wins) {
+          if (w.blink >= 0 && Math.sin(t * 1.5 + w.blink) < -0.5) continue;
+          sctx.fillStyle = w.col;
+          sctx.fillRect(bx + w.wx, by + w.wy, 2, 2);
+        }
+      }
+
+      // 7. River Viaduct & Gliding Illuminated Chongqing Monorail
+      const viaY = riverY - 4;
+      sctx.fillStyle = "#16223A";
+      sctx.fillRect(0, viaY, GW, 2);
+      trainX += 0.42;
+      if (trainX > GW + 40) trainX = -32;
+      const tx = Math.floor(trainX);
+      sctx.fillStyle = "#E0F4FF";
+      sctx.fillRect(tx, viaY - 3, 24, 3);
+      sctx.fillStyle = "#38BDF8";
+      sctx.fillRect(tx, viaY - 1, 24, 1);
+      for (let wx = 2; wx < 22; wx += 4) {
+        sctx.fillStyle = wx > 16 ? "#F5B971" : "#93E5FF";
+        sctx.fillRect(tx + wx, viaY - 2, 2, 1);
+      }
+
+      // 8. Shimmering River Reflection Band
+      sctx.fillStyle = "#080D18";
+      sctx.fillRect(0, riverY, GW, GH - riverY);
+      for (let i = 0; i < 38; i++) {
+        const rx = Math.floor(((i * 37 + Math.sin(t + i) * 3) % GW + GW) % GW);
+        const ry = riverY + 2 + (i * 5) % Math.max(4, GH - riverY - 3);
+        sctx.fillStyle = i % 3 === 0 ? "rgba(56,189,248,0.22)" : (i % 5 === 0 ? "rgba(245,185,113,0.18)" : "rgba(30,58,95,0.3)");
+        sctx.fillRect(rx, ry, 3 + (i % 5), 1);
+      }
+
+      // 9. Floating Cyan Spirit Motes
+      for (const m of motes) {
+        m.y -= m.vy;
+        m.x += m.vx + Math.sin(t + m.y * 0.05) * 0.04;
+        if (m.y < -2) { m.y = GH + 2; m.x = Math.random() * GW; }
+        sctx.globalAlpha = m.a;
+        sctx.fillStyle = m.col;
+        sctx.fillRect(Math.floor(m.x), Math.floor(m.y), 1, 1);
+      }
+      sctx.globalAlpha = 1;
+
+      // 10. Diagonal Shooting Stars
+      if (t > nextAutoMeteor) {
+        spawnMeteor();
+        nextAutoMeteor = t + 3.5 + Math.random() * 4.5;
+      }
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.x += m.vx; m.y += m.vy; m.life -= 0.022;
+        if (m.life <= 0) { meteors.splice(i, 1); continue; }
+        for (let k = 0; k < m.len; k++) {
+          const alpha = m.life * (1 - k / m.len);
+          sctx.globalAlpha = Math.max(0, alpha);
+          sctx.fillStyle = k === 0 ? "#FFFFFF" : m.col;
+          sctx.fillRect(Math.floor(m.x - k * (m.vx * 0.55)), Math.floor(m.y - k * (m.vy * 0.55)), 1, 1);
+        }
+      }
+      sctx.globalAlpha = 1;
+
+      // 11. Mouse Cursor Stardust Sparks
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i];
+        p.x += p.vx; p.y += p.vy; p.life -= 0.032;
+        if (p.life <= 0) { sparks.splice(i, 1); continue; }
+        sctx.globalAlpha = p.life;
+        sctx.fillStyle = p.col;
+        sctx.fillRect(Math.floor(p.x), Math.floor(p.y), 1, 1);
+      }
+      sctx.globalAlpha = 1;
+
+      requestAnimationFrame(drawSky);
+    }
+    requestAnimationFrame(drawSky);
+
+    // ==================== 3. Interactive Cozy Pixel Cat & Desk Mini-Canvas ====================
+    const catCanvas = document.getElementById("cat-canvas");
+    const cctx = catCanvas.getContext("2d");
+    const catBubble = document.getElementById("cat-bubble");
+    const catHearts = [];
+    let catIdx = 0;
+    let bubbleTimer = null;
+    let catExcitedUntil = 0;
+
+    function petCat() {
+      catExcitedUntil = performance.now() + 1800;
+      const lines = I18N[currentLang].catLines;
+      catBubble.textContent = lines[catIdx % lines.length];
+      catIdx++;
+      catBubble.classList.add("show");
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(() => catBubble.classList.remove("show"), 3200);
+      for (let i = 0; i < 4; i++) {
+        catHearts.push({
+          x: 42 + (Math.random() - 0.5) * 20,
+          y: 62,
+          vy: 0.45 + Math.random() * 0.35,
+          life: 1.0,
+          col: i % 2 === 0 ? "#38BDF8" : "#F5B971",
+        });
+      }
+    }
+
+    const catStage = document.getElementById("cat-stage");
+    catStage.addEventListener("click", petCat);
+    catStage.addEventListener("mouseenter", () => {
+      if (performance.now() > catExcitedUntil) petCat();
+    });
+
+    function drawCatStudio(ts) {
+      const t = ts * 0.001;
+      const W = catCanvas.width, H = catCanvas.height;
+      cctx.fillStyle = "#090E1A";
+      cctx.fillRect(0, 0, W, H);
+
+      // Window backdrop
+      cctx.fillStyle = "#101B32";
+      cctx.fillRect(14, 12, 114, 66);
+      cctx.fillStyle = "#1E2E4D";
+      cctx.fillRect(14, 12, 114, 2);
+      cctx.fillRect(70, 12, 2, 66);
+      // Distant twinkling window stars
+      cctx.fillStyle = "#93E5FF";
+      cctx.fillRect(28, 26, 3, 3);
+      cctx.fillRect(92, 22, 3, 3);
+      cctx.fillStyle = "#F5B971";
+      cctx.fillRect(102, 54, 4, 4);
+      cctx.fillRect(40, 58, 4, 4);
+
+      // Desk surface
+      cctx.fillStyle = "#2E252D";
+      cctx.fillRect(0, 88, W, 8);
+      cctx.fillStyle = "#1F1921";
+      cctx.fillRect(0, 96, W, 24);
+
+      // Monitor
+      cctx.fillStyle = "#1A2742";
+      cctx.fillRect(148, 22, 92, 54);
+      cctx.fillStyle = "#070B14";
+      cctx.fillRect(152, 26, 84, 46);
+      cctx.fillStyle = "#26385C";
+      cctx.fillRect(186, 76, 16, 10);
+      cctx.fillRect(172, 84, 44, 4);
+
+      // Live scrolling code lines on monitor
+      const cols = ["#38BDF8", "#93E5FF", "#818CF8", "#34D399", "#F5B971"];
+      for (let i = 0; i < 5; i++) {
+        const lw = 22 + ((i * 19 + Math.floor(t * 2)) % 46);
+        cctx.fillStyle = cols[i];
+        cctx.fillRect(158, 32 + i * 7, lw, 3);
+      }
+      if (Math.floor(t * 2) % 2 === 0) {
+        cctx.fillStyle = "#E0F4FF";
+        cctx.fillRect(158, 66, 8, 3);
+      }
+
+      // Steaming mug
+      cctx.fillStyle = "#EDF4FF";
+      cctx.fillRect(114, 72, 14, 16);
+      cctx.fillStyle = "#8293B0";
+      cctx.fillRect(128, 76, 4, 8);
+      const sy = Math.floor((t * 8) % 10);
+      cctx.fillStyle = "rgba(224,244,255,0.55)";
+      cctx.fillRect(118, 66 - sy, 3, 3);
+      cctx.fillRect(123, 60 - sy, 3, 3);
+
+      // Pixel Black Cat sitting on sill (with tail wag & Six-Eyes blink!)
+      const excited = ts < catExcitedUntil;
+      const bounce = excited ? (Math.floor(t * 10) % 2 === 0 ? -3 : 0) : 0;
+      const cx = 34, cy = 58 + bounce;
+      cctx.fillStyle = "#05070C";
+      // Ears
+      cctx.fillRect(cx + 3, cy - 4, 5, 5);
+      cctx.fillRect(cx + 20, cy - 4, 5, 5);
+      // Head + body
+      cctx.fillRect(cx + 2, cy, 24, 16);
+      cctx.fillRect(cx + 6, cy + 14, 20, 16);
+      // Wagging tail
+      const tailShift = Math.floor(Math.sin(t * (excited ? 9 : 2.5)) * 4);
+      cctx.fillRect(cx + 26, cy + 22, 10, 4);
+      cctx.fillRect(cx + 34, cy + 16 + tailShift, 4, 8);
+
+      // Glowing cyan eyes (blinks occasionally, happy ^ ^ when petted!)
+      const blink = !excited && (t % 4.5 > 4.3);
+      if (excited) {
+        cctx.fillStyle = "#93E5FF";
+        cctx.fillRect(cx + 7, cy + 6, 5, 2);
+        cctx.fillRect(cx + 16, cy + 6, 5, 2);
+      } else if (!blink) {
+        cctx.fillStyle = "#38BDF8";
+        cctx.fillRect(cx + 7, cy + 5, 4, 4);
+        cctx.fillRect(cx + 17, cy + 5, 4, 4);
+        cctx.fillStyle = "#E0F4FF";
+        cctx.fillRect(cx + 8, cy + 5, 2, 2);
+        cctx.fillRect(cx + 18, cy + 5, 2, 2);
+      }
+
+      // Floating pixel hearts when interacted!
+      for (let i = catHearts.length - 1; i >= 0; i--) {
+        const h = catHearts[i];
+        h.y -= h.vy; h.life -= 0.022;
+        if (h.life <= 0) { catHearts.splice(i, 1); continue; }
+        cctx.globalAlpha = h.life;
+        cctx.fillStyle = h.col;
+        const hx = Math.floor(h.x), hy = Math.floor(h.y);
+        cctx.fillRect(hx, hy, 2, 2);
+        cctx.fillRect(hx + 4, hy, 2, 2);
+        cctx.fillRect(hx, hy + 2, 6, 2);
+        cctx.fillRect(hx + 2, hy + 4, 2, 2);
+      }
+      cctx.globalAlpha = 1;
+
+      requestAnimationFrame(drawCatStudio);
+    }
+    requestAnimationFrame(drawCatStudio);
+  </script>
+</body>
+</html>
